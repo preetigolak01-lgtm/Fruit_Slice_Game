@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Fruit Slice Game</title>
+
+<style>
+body{
+margin:0;
+background:#000;
+overflow:hidden;
+font-family:Arial;
+color:white;
+text-align:center;
+}
+
+canvas{
+display:block;
+margin:auto;
+background:#111;
+cursor:crosshair;
+}
+
+#hud{
+position:absolute;
+top:10px;
+left:10px;
+font-size:20px;
+}
+</style>
+
+</head>
+
+<body>
+
+<div id="hud">Score: 0 | Lives: 3</div>
+<canvas id="game" width="800" height="500"></canvas>
+
+<script>
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let fruits=[];
+let score=0;
+let lives=3;
+
+let mouse={x:0,y:0,down:false};
+
+// mouse controls
+canvas.addEventListener("mousemove",e=>{
+let rect=canvas.getBoundingClientRect();
+mouse.x=e.clientX-rect.left;
+mouse.y=e.clientY-rect.top;
+});
+
+canvas.addEventListener("mousedown",()=>mouse.down=true);
+canvas.addEventListener("mouseup",()=>mouse.down=false);
+
+// spawn fruits
+setInterval(()=>{
+fruits.push({
+x:Math.random()*700+50,
+y:500,
+radius:20,
+vy:-8-Math.random()*3,
+vx:(Math.random()-0.5)*4
+});
+},800);
+
+function update(){
+
+fruits.forEach((f,fi)=>{
+
+f.x+=f.vx;
+f.y+=f.vy;
+f.vy+=0.3; // gravity
+
+// slice detection
+if(mouse.down){
+let dist=Math.hypot(mouse.x-f.x,mouse.y-f.y);
+if(dist<f.radius){
+score+=10;
+fruits.splice(fi,1);
+updateHUD();
+}
+}
+
+// missed fruit
+if(f.y>500){
+lives--;
+fruits.splice(fi,1);
+updateHUD();
+}
+
+});
+
+// game over
+if(lives<=0){
+alert("💀 Game Over! Score: "+score);
+location.reload();
+}
+
+}
+
+function updateHUD(){
+document.getElementById("hud").innerText=
+"Score: "+score+" | Lives: "+lives;
+}
+
+function draw(){
+
+ctx.clearRect(0,0,800,500);
+
+// fruits
+ctx.fillStyle="lime";
+fruits.forEach(f=>{
+ctx.beginPath();
+ctx.arc(f.x,f.y,f.radius,0,Math.PI*2);
+ctx.fill();
+});
+
+// slice line
+if(mouse.down){
+ctx.strokeStyle="white";
+ctx.beginPath();
+ctx.moveTo(mouse.x-10,mouse.y-10);
+ctx.lineTo(mouse.x+10,mouse.y+10);
+ctx.stroke();
+}
+
+}
+
+function gameLoop(){
+update();
+draw();
+requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+</script>
+
+</body>
+</html>
